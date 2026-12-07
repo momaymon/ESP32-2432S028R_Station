@@ -23,6 +23,7 @@ const float LAT = 13.93;          // ลำลูกกา
 const float LON = 100.75;
 const char* PLACE = "Lam Luk Ka";
 const unsigned long REFRESH_MS = 10UL * 60 * 1000;  // อัปเดตทุก 10 นาที
+const unsigned long RETRY_MS   = 60UL * 1000;       // ดึงข้อมูลไม่สำเร็จ ลองใหม่ใน 1 นาที
 
 // ================== ขา CYD ==================
 #define TFT_MISO 12
@@ -360,8 +361,8 @@ void setup() {
 
   configTime(7 * 3600, 0, "pool.ntp.org", "time.google.com");  // เวลาไทย UTC+7
 
-  fetchWeather();
-  lastFetch = millis();
+  // ถ้าครั้งแรกล้มเหลว ให้ย้อน lastFetch เพื่อให้ loop() ลองใหม่ใน RETRY_MS
+  lastFetch = fetchWeather() ? millis() : millis() - REFRESH_MS + RETRY_MS;
   lastClock = millis();
   drawPage();
 }
@@ -375,13 +376,13 @@ void loop() {
     delay(150);
   }
 
-  // อัปเดตข้อมูล (ถ้าล้มเหลวจะลองใหม่ใน 1 นาที)
+  // อัปเดตข้อมูล (ถ้าล้มเหลวจะลองใหม่ใน RETRY_MS)
   if (millis() - lastFetch > REFRESH_MS) {
     if (fetchWeather()) {
       lastFetch = millis();
       drawPage();
     } else {
-      lastFetch = millis() - REFRESH_MS + 60000;
+      lastFetch = millis() - REFRESH_MS + RETRY_MS;
     }
   }
 
